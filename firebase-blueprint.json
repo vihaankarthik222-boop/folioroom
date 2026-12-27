@@ -1,0 +1,304 @@
+{
+  "entities": {
+    "DealRoom": {
+      "title": "DealRoom",
+      "description": "A connected Google Drive project folder indexed into FolioRoom for a specific authenticated owner.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "folderId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "folderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "folderUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "customTitle": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "clientName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "accentColor": {
+          "type": "string",
+          "enum": ["slate", "blue", "indigo", "emerald", "teal", "amber", "rose"]
+        },
+        "logoUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "fileCount": {
+          "type": "number"
+        },
+        "folderCount": {
+          "type": "number"
+        },
+        "totalBytes": {
+          "type": "number"
+        },
+        "truncated": {
+          "type": "boolean"
+        },
+        "categoryCounts": {
+          "type": "object"
+        },
+        "lastSyncStatus": {
+          "type": "string",
+          "enum": ["synced", "syncing", "error"]
+        },
+        "lastSyncDurationMs": {
+          "type": "number"
+        },
+        "lastSyncedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "folderId",
+        "folderName",
+        "folderUrl",
+        "clientName",
+        "description",
+        "fileCount",
+        "folderCount",
+        "totalBytes",
+        "truncated",
+        "categoryCounts",
+        "lastSyncStatus",
+        "lastSyncDurationMs",
+        "lastSyncedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "IndexedFile": {
+      "title": "IndexedFile",
+      "description": "Metadata record for a single Google Drive file or subfolder indexed inside a DealRoom.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "roomId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "mimeType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "category": {
+          "type": "string",
+          "enum": ["deliverable", "deck", "spec", "contract", "spreadsheet", "media", "other"]
+        },
+        "extension": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "sizeBytes": {
+          "type": "number"
+        },
+        "parentFolderId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "relativePath": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "webViewLink": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "thumbnailLink": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "iconLink": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "ownerDisplayName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "modifiedTime": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "pinned": {
+          "type": "boolean"
+        },
+        "isFolder": {
+          "type": "boolean"
+        },
+        "reviewStatus": {
+          "type": "string",
+          "enum": ["approved", "in_review", "draft"]
+        },
+        "syncedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "roomId",
+        "ownerId",
+        "name",
+        "mimeType",
+        "category",
+        "extension",
+        "sizeBytes",
+        "parentFolderId",
+        "relativePath",
+        "webViewLink",
+        "thumbnailLink",
+        "iconLink",
+        "ownerDisplayName",
+        "modifiedTime",
+        "pinned",
+        "isFolder",
+        "syncedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SyncRun": {
+      "title": "SyncRun",
+      "description": "Immutable audit record of a Google Drive folder sync operation.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "roomId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["completed", "failed"]
+        },
+        "filesIndexed": {
+          "type": "number"
+        },
+        "addedCount": {
+          "type": "number"
+        },
+        "updatedCount": {
+          "type": "number"
+        },
+        "removedCount": {
+          "type": "number"
+        },
+        "durationMs": {
+          "type": "number"
+        },
+        "errorMessage": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "syncedBy": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "roomId",
+        "ownerId",
+        "status",
+        "filesIndexed",
+        "addedCount",
+        "updatedCount",
+        "removedCount",
+        "durationMs",
+        "errorMessage",
+        "syncedBy",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/dealRooms/{roomId}": {
+      "schema": { "$ref": "#/entities/DealRoom" },
+      "description": "Owner-isolated client project deal rooms synced from Google Drive folders."
+    },
+    "/dealRooms/{roomId}/files/{fileId}": {
+      "schema": { "$ref": "#/entities/IndexedFile" },
+      "description": "Indexed Google Drive files and subfolders belonging to a DealRoom."
+    },
+    "/dealRooms/{roomId}/syncRuns/{runId}": {
+      "schema": { "$ref": "#/entities/SyncRun" },
+      "description": "Immutable audit log of sync runs for a DealRoom."
+    }
+  }
+}

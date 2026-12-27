@@ -1,0 +1,257 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCategoryCounts(counts) {
+      return counts is map
+        && counts.keys().hasAll(['deliverable', 'deck', 'spec', 'contract', 'spreadsheet', 'media', 'other'])
+        && counts.keys().hasOnly(['deliverable', 'deck', 'spec', 'contract', 'spreadsheet', 'media', 'other'])
+        && counts.deliverable is number && counts.deliverable >= 0 && counts.deliverable <= 100000
+        && counts.deck is number && counts.deck >= 0 && counts.deck <= 100000
+        && counts.spec is number && counts.spec >= 0 && counts.spec <= 100000
+        && counts.contract is number && counts.contract >= 0 && counts.contract <= 100000
+        && counts.spreadsheet is number && counts.spreadsheet >= 0 && counts.spreadsheet <= 100000
+        && counts.media is number && counts.media >= 0 && counts.media <= 100000
+        && counts.other is number && counts.other >= 0 && counts.other <= 100000;
+    }
+
+    function isValidFileCategory(cat) {
+      return cat is string
+        && cat in ['deliverable', 'deck', 'spec', 'contract', 'spreadsheet', 'media', 'other'];
+    }
+
+    function isValidDealRoom(data) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'folderId', 'folderName', 'folderUrl', 'clientName',
+          'description', 'fileCount', 'folderCount', 'totalBytes', 'truncated',
+          'categoryCounts', 'lastSyncStatus', 'lastSyncDurationMs',
+          'lastSyncedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'folderId', 'folderName', 'folderUrl', 'customTitle',
+          'clientName', 'description', 'accentColor', 'logoUrl', 'fileCount',
+          'folderCount', 'totalBytes', 'truncated', 'categoryCounts',
+          'lastSyncStatus', 'lastSyncDurationMs', 'lastSyncedAt', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.folderId)
+        && data.folderName is string && data.folderName.size() >= 1 && data.folderName.size() <= 200
+        && data.folderUrl is string && data.folderUrl.size() <= 500
+        && (!('customTitle' in data) || (data.customTitle is string && data.customTitle.size() <= 120))
+        && data.clientName is string && data.clientName.size() <= 120
+        && data.description is string && data.description.size() <= 500
+        && (!('accentColor' in data) || (data.accentColor is string && data.accentColor in ['slate', 'blue', 'indigo', 'emerald', 'teal', 'amber', 'rose']))
+        && (!('logoUrl' in data) || (data.logoUrl is string && data.logoUrl.size() <= 500 && (data.logoUrl == '' || data.logoUrl.matches('^https://.*'))))
+        && data.fileCount is number && data.fileCount >= 0 && data.fileCount <= 100000
+        && data.folderCount is number && data.folderCount >= 0 && data.folderCount <= 100000
+        && data.totalBytes is number && data.totalBytes >= 0 && data.totalBytes <= 100000000000000
+        && data.truncated is bool
+        && isValidCategoryCounts(data.categoryCounts)
+        && data.lastSyncStatus is string && data.lastSyncStatus in ['synced', 'syncing', 'error']
+        && data.lastSyncDurationMs is number && data.lastSyncDurationMs >= 0 && data.lastSyncDurationMs <= 600000
+        && data.lastSyncedAt is timestamp
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidIndexedFile(data, roomId) {
+      return data.keys().hasAll([
+          'id', 'roomId', 'ownerId', 'name', 'mimeType', 'category', 'extension',
+          'sizeBytes', 'parentFolderId', 'relativePath', 'webViewLink',
+          'thumbnailLink', 'iconLink', 'ownerDisplayName', 'modifiedTime',
+          'pinned', 'isFolder', 'syncedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'roomId', 'ownerId', 'name', 'mimeType', 'category', 'extension',
+          'sizeBytes', 'parentFolderId', 'relativePath', 'webViewLink',
+          'thumbnailLink', 'iconLink', 'ownerDisplayName', 'modifiedTime',
+          'pinned', 'isFolder', 'reviewStatus', 'syncedAt', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.roomId)
+        && data.roomId == roomId
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 300
+        && data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 200
+        && isValidFileCategory(data.category)
+        && data.extension is string && data.extension.size() <= 24
+        && data.sizeBytes is number && data.sizeBytes >= 0 && data.sizeBytes <= 100000000000000
+        && data.parentFolderId is string && data.parentFolderId.size() <= 128
+        && data.relativePath is string && data.relativePath.size() <= 500
+        && data.webViewLink is string && data.webViewLink.size() <= 600
+        && data.thumbnailLink is string && data.thumbnailLink.size() <= 1000
+        && data.iconLink is string && data.iconLink.size() <= 600
+        && data.ownerDisplayName is string && data.ownerDisplayName.size() <= 160
+        && data.modifiedTime is string && data.modifiedTime.size() <= 64
+        && data.pinned is bool
+        && data.isFolder is bool
+        && (!('reviewStatus' in data) || (data.reviewStatus is string && data.reviewStatus in ['approved', 'in_review', 'draft']))
+        && data.syncedAt is timestamp
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSyncRun(data, roomId) {
+      return data.keys().hasAll([
+          'id', 'roomId', 'ownerId', 'status', 'filesIndexed', 'addedCount',
+          'updatedCount', 'removedCount', 'durationMs', 'errorMessage',
+          'syncedBy', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'roomId', 'ownerId', 'status', 'filesIndexed', 'addedCount',
+          'updatedCount', 'removedCount', 'durationMs', 'errorMessage',
+          'syncedBy', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.roomId)
+        && data.roomId == roomId
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.status is string && data.status in ['completed', 'failed']
+        && data.filesIndexed is number && data.filesIndexed >= 0 && data.filesIndexed <= 100000
+        && data.addedCount is number && data.addedCount >= 0 && data.addedCount <= 100000
+        && data.updatedCount is number && data.updatedCount >= 0 && data.updatedCount <= 100000
+        && data.removedCount is number && data.removedCount >= 0 && data.removedCount <= 100000
+        && data.durationMs is number && data.durationMs >= 0 && data.durationMs <= 600000
+        && data.errorMessage is string && data.errorMessage.size() <= 500
+        && data.syncedBy is string && data.syncedBy.size() <= 160
+        && data.createdAt is timestamp;
+    }
+
+    function isRoomOwner(roomId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/dealRooms/$(roomId))
+        && get(/databases/$(database)/documents/dealRooms/$(roomId)).data.ownerId == request.auth.uid;
+    }
+
+    match /dealRooms/{roomId} {
+      allow get: if isSignedIn() && isValidId(roomId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerified()
+        && isValidId(roomId)
+        && isValidDealRoom(incoming())
+        && incoming().id == roomId
+        && isValidId(incoming().folderId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().lastSyncedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(roomId)
+        && isValidDealRoom(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().id == existing().id
+        && incoming().folderId == existing().folderId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Edit room metadata & branding
+          incoming().diff(existing()).affectedKeys().hasOnly(['customTitle', 'clientName', 'description', 'accentColor', 'logoUrl', 'updatedAt']) ||
+          // Action: Recompute category counts after manual file re-classification
+          incoming().diff(existing()).affectedKeys().hasOnly(['categoryCounts', 'updatedAt']) ||
+          // Action: Update sync stats after Drive re-index
+          (
+            incoming().lastSyncedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'folderName', 'folderUrl', 'clientName', 'description',
+              'fileCount', 'folderCount', 'totalBytes', 'truncated',
+              'categoryCounts', 'lastSyncStatus', 'lastSyncDurationMs',
+              'lastSyncedAt', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerified() && isValidId(roomId) && existing().ownerId == request.auth.uid;
+
+      match /files/{fileId} {
+        allow get: if isSignedIn() && isValidId(roomId) && isValidId(fileId) && existing().ownerId == request.auth.uid;
+        allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+
+        allow create: if isVerified()
+          && isValidId(roomId)
+          && isValidId(fileId)
+          && isValidIndexedFile(incoming(), roomId)
+          && incoming().id == fileId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && incoming().syncedAt == request.time
+          && (isRoomOwner(roomId) || getAfter(/databases/$(database)/documents/dealRooms/$(roomId)).data.ownerId == request.auth.uid);
+
+        allow update: if isVerified()
+          && isValidId(roomId)
+          && isValidId(fileId)
+          && isValidIndexedFile(incoming(), roomId)
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().roomId == existing().roomId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Pin, re-categorize, or update review status of a file
+            incoming().diff(existing()).affectedKeys().hasOnly(['pinned', 'category', 'reviewStatus', 'updatedAt']) ||
+            // Action: Refresh metadata during Drive sync
+            (
+              incoming().syncedAt == request.time &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'name', 'mimeType', 'category', 'extension', 'sizeBytes',
+                'parentFolderId', 'relativePath', 'webViewLink', 'thumbnailLink',
+                'iconLink', 'ownerDisplayName', 'modifiedTime', 'isFolder',
+                'syncedAt', 'updatedAt'
+              ])
+            )
+          );
+
+        allow delete: if isVerified() && isValidId(roomId) && isValidId(fileId) && existing().ownerId == request.auth.uid;
+      }
+
+      match /syncRuns/{runId} {
+        allow get: if isSignedIn() && isValidId(roomId) && isValidId(runId) && existing().ownerId == request.auth.uid;
+        allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+
+        allow create: if isVerified()
+          && isValidId(roomId)
+          && isValidId(runId)
+          && isValidSyncRun(incoming(), roomId)
+          && incoming().id == runId
+          && incoming().createdAt == request.time
+          && (isRoomOwner(roomId) || getAfter(/databases/$(database)/documents/dealRooms/$(roomId)).data.ownerId == request.auth.uid);
+
+        allow update: if false;
+
+        allow delete: if isVerified() && isValidId(roomId) && isValidId(runId) && existing().ownerId == request.auth.uid;
+      }
+    }
+  }
+}

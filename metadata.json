@@ -1,0 +1,6 @@
+{
+  "name": "FolioRoom",
+  "description": "A client project deal-room portal connected to Google Drive that indexes deliverables, decks, and specs into a searchable visual hub backed by Cloud Firestore.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
